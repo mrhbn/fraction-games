@@ -1,0 +1,793 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>مچ کسرها — کلاس استاد حسین بهرامی نژاد</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; font-family:'Segoe UI',Tahoma,sans-serif; user-select:none; }
+  body {
+    background: radial-gradient(circle at 20% 10%, #233b55 0%, #0d1620 60%, #070d12 100%);
+    min-height:100vh; display:flex; justify-content:center; align-items:center;
+    padding:14px; direction:rtl; overflow-x:hidden;
+  }
+  .game {
+    background: rgba(255,255,255,0.05);
+    backdrop-filter: blur(16px);
+    border-radius: 36px;
+    padding: 22px 26px 30px;
+    box-shadow: 0 30px 60px -12px rgba(0,0,0,0.75), inset 0 1px 2px rgba(255,255,255,0.08);
+    border: 1px solid rgba(255,255,255,0.07);
+    max-width: 900px; width:100%;
+    position:relative; overflow:hidden;
+  }
+  .game.shake { animation: shake .35s ease-in-out; }
+  @keyframes shake {
+    0%,100%{transform:translateX(0)} 20%{transform:translateX(-10px)}
+    40%{transform:translateX(10px)} 60%{transform:translateX(-6px)} 80%{transform:translateX(6px)}
+  }
+  /* هدر */
+  .top-bar {
+    display:flex; justify-content:space-between; align-items:center;
+    margin-bottom:14px; padding-bottom:12px; flex-wrap:wrap; gap:8px;
+    border-bottom:1px solid rgba(255,255,255,0.08);
+  }
+  .teacher-badge {
+    display:flex; align-items:center; gap:8px;
+    background: rgba(255,215,100,0.12);
+    padding: 7px 16px; border-radius: 40px;
+    border:1px solid rgba(255,215,100,0.25);
+  }
+  .teacher-name { color:#ffd764; font-weight:700; font-size:15px; }
+  .hud { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+  .hud-chip {
+    background: rgba(255,255,255,0.06); padding:6px 14px; border-radius:40px;
+    color:#cfe0f0; font-size:13px; border:1px solid rgba(255,255,255,0.08);
+    display:flex; align-items:center; gap:6px;
+  }
+  .hud-chip strong { color:#fff; font-size:15px; }
+  .hud-chip.timer-chip.warning strong { color:#f87171; animation: pulse .6s infinite alternate; }
+  @keyframes pulse { from{opacity:1} to{opacity:.5} }
+  .star-row { display:flex; gap:3px; font-size:18px; color:#ffd764; text-shadow:0 0 10px rgba(255,215,100,.5); }
+  .icon-btn {
+    background: rgba(255,255,255,0.08); border:1px solid rgba(255,255,255,0.12);
+    width:36px; height:36px; border-radius:50%; display:flex; align-items:center;
+    justify-content:center; font-size:16px; cursor:pointer; transition:.2s; color:#e0e8f0;
+  }
+  .icon-btn:hover { background: rgba(255,255,255,0.16); transform: scale(1.08); }
+  /* نوار پیشرفت */
+  .progress-track {
+    height: 10px; background: rgba(255,255,255,0.07); border-radius:10px;
+    margin-bottom:18px; overflow:hidden;
+  }
+  .progress-fill {
+    height:100%; width:0%; border-radius:10px;
+    background: linear-gradient(90deg,#34d399,#6ee7b7,#a7f3d0);
+    box-shadow: 0 0 18px rgba(110,231,183,0.6);
+    transition: width .5s cubic-bezier(.4,0,.2,1);
+  }
+  /* عنوان مرحله */
+  .level-title {
+    text-align:center; color:#a8c4dc; font-size:14px; letter-spacing:1px; margin-bottom:4px;
+  }
+  .level-name {
+    text-align:center; color:#fff; font-size:22px; font-weight:800; margin-bottom:16px;
+    text-shadow: 0 0 20px rgba(110,231,183,0.35);
+  }
+  /* گرید تطبیق */
+  .match-grid {
+    display:grid; grid-template-columns: repeat(auto-fit, minmax(140px,1fr));
+    gap:14px; margin-bottom:18px;
+  }
+  .match-card {
+    background: rgba(255,255,255,0.05); border-radius: 22px; padding:14px 10px;
+    border: 2px solid rgba(255,255,255,0.09);
+    cursor:pointer; transition: .25s; display:flex; flex-direction:column;
+    align-items:center; justify-content:center; min-height: 130px;
+    position:relative; overflow:hidden;
+    animation: cardIn .35s ease-out backwards;
+  }
+  @keyframes cardIn {
+    from { opacity:0; transform: translateY(14px) scale(.9); }
+    to { opacity:1; transform: translateY(0) scale(1); }
+  }
+  .match-card:hover:not(.done) { border-color:#6ee7b7; transform: translateY(-3px); box-shadow: 0 12px 24px -8px rgba(110,231,183,.35); }
+  .match-card.selected { border-color:#ffd764; box-shadow: 0 0 0 3px rgba(255,215,100,.25), 0 12px 24px -8px rgba(255,215,100,.4); transform: translateY(-3px); }
+  .match-card.done {
+    border-color:#34d399; background: rgba(52,211,153,0.12); cursor:default;
+    opacity:.75;
+  }
+  .match-card.done::after {
+    content:'✓'; position:absolute; top:6px; left:10px; color:#34d399; font-size:20px; font-weight:900;
+    animation: starPop .4s ease;
+  }
+  @keyframes starPop {
+    0% { transform: scale(0) rotate(-90deg); } 70% { transform: scale(1.3) rotate(10deg); }
+    100% { transform: scale(1) rotate(0); }
+  }
+  .match-card.wrong { animation: shake .3s; border-color:#f87171; }
+  /* نمایش کسر */
+  .frac { display:flex; flex-direction:column; align-items:center; font-weight:800; color:#fff; line-height:1.15; }
+  .frac .n { color:#6ee7b7; font-size:32px; }
+  .frac .d { color:#fca5a5; font-size:32px; }
+  .frac hr { width:60px; border:1.5px solid rgba(255,255,255,.35); margin:1px 0; }
+  /* شکل‌ها */
+  .shape-svg { width:100px; height:100px; }
+  .shape-svg .part { fill:#1e2f3f; stroke:#3a5268; stroke-width:1.5; transition: fill .2s; }
+  .shape-svg .part.filled { fill:#34d399; stroke:#34d399; }
+  /* دکمه‌ها و بازخورد */
+  .controls { display:flex; justify-content:center; gap:12px; flex-wrap:wrap; margin-top:6px; }
+  button {
+    padding:12px 28px; border:none; border-radius:40px; font-size:15px; font-weight:700;
+    cursor:pointer; transition:.2s; display:flex; align-items:center; gap:6px; font-family:inherit;
+  }
+  button:active { transform: scale(.95); }
+  .btn-next { background: linear-gradient(135deg,#34d399,#10b981); color:#0b1a15; box-shadow:0 10px 24px -6px rgba(52,211,153,.5); }
+  .btn-next:disabled { background:#2a3b4a; color:#6b8299; box-shadow:none; cursor:not-allowed; }
+  .btn-retry { background: rgba(255,255,255,0.1); color:#e0e8f0; border:1px solid rgba(255,255,255,0.15); }
+  .feedback {
+    text-align:center; min-height:36px; margin-top:12px; font-size:16px; font-weight:600;
+    color:#6ee7b7; transition:.3s; padding:6px; border-radius:14px;
+  }
+  .feedback.error { color:#f87171; }
+  /* ذرات */
+  .particle {
+    position:absolute; width:10px; height:10px; border-radius:50%; pointer-events:none;
+    animation: fly .8s ease-out forwards; z-index:100;
+  }
+  @keyframes fly {
+    0% { opacity:1; transform:translate(0,0) scale(1); }
+    100% { opacity:0; transform:translate(var(--x),var(--y)) scale(0); }
+  }
+  /* شمارنده امتیاز */
+  .score-pop {
+    position:absolute; color:#ffd764; font-weight:900; font-size:22px;
+    pointer-events:none; animation: scoreFloat 1s ease-out forwards; z-index:120;
+    text-shadow: 0 0 16px rgba(255,215,100,.9);
+  }
+  @keyframes scoreFloat {
+    0% { opacity:1; transform: translateY(0) scale(1); }
+    100% { opacity:0; transform: translateY(-60px) scale(1.4); }
+  }
+  /* صفحه شروع / پایان / راهنما */
+  .overlay {
+    position:fixed; inset:0; background: rgba(6,12,18,0.92); backdrop-filter: blur(8px);
+    display:flex; justify-content:center; align-items:center; z-index:1000; padding:16px;
+    transition: opacity .4s;
+  }
+  .overlay.hidden { opacity:0; pointer-events:none; }
+  .panel {
+    background: rgba(255,255,255,0.06); border-radius:36px; padding:34px 28px; max-width:500px; width:100%;
+    text-align:center; border:1px solid rgba(255,255,255,0.1);
+    box-shadow: 0 30px 60px -10px rgba(0,0,0,0.8);
+    max-height: 92vh; overflow-y: auto;
+  }
+  .panel h1 { color:#ffd764; font-size:26px; margin-bottom:8px; }
+  .panel h2 { color:#6ee7b7; font-size:19px; margin-bottom:14px; }
+  .panel p { color:#b8ccdf; font-size:14.5px; line-height:1.9; margin-bottom:14px; }
+  .panel .big-star { font-size:42px; color:#ffd764; text-shadow:0 0 24px rgba(255,215,100,.6); margin:10px 0; letter-spacing:6px; }
+  .panel button { margin:6px auto 0; justify-content:center; }
+  .hidden { display:none !important; }
+
+  /* انتخاب سطح دشواری */
+  .difficulty-select { display:flex; gap:10px; justify-content:center; margin:14px 0; flex-wrap:wrap; }
+  .diff-btn {
+    flex:1; min-width:110px; padding:14px 10px; border-radius:20px; cursor:pointer;
+    background: rgba(255,255,255,0.05); border:2px solid rgba(255,255,255,0.1);
+    transition:.2s; text-align:center;
+  }
+  .diff-btn:hover { border-color:#6ee7b7; transform: translateY(-2px); }
+  .diff-btn.active { border-color:#ffd764; background: rgba(255,215,100,0.12); box-shadow: 0 0 0 3px rgba(255,215,100,.15); }
+  .diff-btn .diff-icon { font-size:26px; display:block; margin-bottom:4px; }
+  .diff-btn .diff-label { color:#fff; font-weight:700; font-size:14px; }
+  .diff-btn .diff-sub { color:#94a8bb; font-size:11.5px; margin-top:2px; }
+  .diff-btn.active .diff-label { color:#ffd764; }
+
+  .best-score-line { color:#94a8bb; font-size:13px; margin-top:8px; }
+  .best-score-line strong { color:#ffd764; }
+
+  @media (max-width:600px) {
+    .game { padding:16px 14px 24px; border-radius:26px; }
+    .match-grid { grid-template-columns: repeat(2,1fr); gap:10px; }
+    .match-card { min-height:110px; padding:10px 6px; }
+    .frac .n,.frac .d { font-size:26px; }
+    .shape-svg { width:80px; height:80px; }
+    .level-name { font-size:18px; }
+    .teacher-name { font-size:12px; }
+    .hud-chip { font-size:11px; padding:5px 10px; }
+    .hud-chip strong { font-size:13px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="game" id="game">
+  <div class="top-bar">
+    <div class="teacher-badge">
+      <span>👨‍🏫</span>
+      <span class="teacher-name">کلاس استاد حسین بهرامی نژاد</span>
+    </div>
+    <div class="hud">
+      <div class="hud-chip">مرحله <strong id="hudLevel">1</strong>/<span id="hudTotal">5</span></div>
+      <div class="hud-chip">امتیاز <strong id="hudScore">0</strong></div>
+      <div class="hud-chip timer-chip" id="timerChip">⏱ <strong id="hudTimer">--</strong></div>
+      <div class="star-row" id="hudStars">☆☆☆☆☆</div>
+      <button class="icon-btn" id="soundBtn" title="صدا">🔊</button>
+      <button class="icon-btn" id="helpBtn" title="راهنما">❓</button>
+    </div>
+  </div>
+
+  <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+
+  <div class="level-title" id="levelTitle">مرحله ۱ — تطبیق ساده</div>
+  <div class="level-name" id="levelName">هر کسر را با تصویر معادلش جفت کن</div>
+
+  <div class="match-grid" id="matchGrid"></div>
+
+  <div class="controls">
+    <button class="btn-retry" id="btnRetry">🔄 تلاش دوباره</button>
+    <button class="btn-next" id="btnNext" disabled>➡️ مرحله بعد</button>
+  </div>
+
+  <div class="feedback" id="feedback">یک کسر و تصویر هم‌ارزش را انتخاب کنید</div>
+</div>
+
+<!-- صفحه شروع -->
+<div class="overlay" id="startOverlay">
+  <div class="panel">
+    <div style="font-size:48px;margin-bottom:6px;">🧮</div>
+    <h1>مچ کسرها</h1>
+    <h2>کلاس استاد حسین بهرامی نژاد</h2>
+    <p>
+      در هر مرحله چند کسر و چند تصویر نمایش داده می‌شود.<br>
+      ابتدا یک کسر و سپس تصویر معادل آن را انتخاب کنید.<br>
+      هر جفت درست = ستاره و امتیاز! اگر سریع‌تر تمام کنید، پاداش بیشتری می‌گیرید.
+    </p>
+
+    <div style="color:#a8c4dc; font-size:13px; margin-bottom:8px;">سطح دشواری را انتخاب کنید:</div>
+    <div class="difficulty-select" id="difficultySelect">
+      <div class="diff-btn" data-diff="easy">
+        <span class="diff-icon">🌱</span>
+        <span class="diff-label">آسان</span>
+        <div class="diff-sub">مخرج کوچک، وقت بیشتر</div>
+      </div>
+      <div class="diff-btn active" data-diff="medium">
+        <span class="diff-icon">⚡</span>
+        <span class="diff-label">متوسط</span>
+        <div class="diff-sub">حالت استاندارد</div>
+      </div>
+      <div class="diff-btn" data-diff="hard">
+        <span class="diff-icon">🔥</span>
+        <span class="diff-label">سخت</span>
+        <div class="diff-sub">مخرج بزرگ، وقت کم</div>
+      </div>
+    </div>
+
+    <div class="best-score-line">🏅 بهترین امتیاز شما: <strong id="bestScoreDisplay">0</strong></div>
+
+    <button class="btn-next" id="btnStart" style="width:100%;justify-content:center;margin-top:14px;">🚀 شروع بازی</button>
+  </div>
+</div>
+
+<!-- صفحه پایان -->
+<div class="overlay hidden" id="endOverlay">
+  <div class="panel">
+    <div style="font-size:48px;margin-bottom:6px;">🏆</div>
+    <h1>آفرین!</h1>
+    <h2>بازی تمام شد — استاد حسین بهرامی نژاد</h2>
+    <div class="big-star" id="endStars">★★★★★</div>
+    <p id="endMessage"></p>
+    <div class="best-score-line" id="endBestLine"></div>
+    <button class="btn-next" id="btnRestart" style="width:100%;justify-content:center;margin-top:12px;">🔁 بازی دوباره</button>
+  </div>
+</div>
+
+<!-- راهنما -->
+<div class="overlay hidden" id="helpOverlay">
+  <div class="panel">
+    <h2>📘 راهنمای بازی</h2>
+    <p style="text-align:right;">
+      • در هر مرحله چند <b style="color:#6ee7b7;">کسر عددی</b> و چند <b style="color:#34d399;">تصویر</b> نمایش داده می‌شود.<br>
+      • ابتدا روی یک کسر و سپس روی تصویر هم‌ارزش آن کلیک کنید.<br>
+      • اگر جفت درست باشد، هر دو کارت سبز می‌شوند و ستاره می‌گیرید.<br>
+      • اگر اشتباه باشد، لرزش صفحه و پیام راهنما می‌بینید.<br>
+      • با اتمام همه‌ی جفت‌ها، مرحله کامل می‌شود و پاداش می‌گیرید.<br>
+      • زمان باقی‌مانده‌ی هر مرحله در بالای صفحه نمایش داده می‌شود؛ هرچه سریع‌تر، پاداش بیشتر!
+    </p>
+    <button class="btn-next" id="btnCloseHelp" style="width:100%;justify-content:center;">متوجه شدم</button>
+  </div>
+</div>
+
+<script>
+(function(){
+  // ========== تنظیمات سطوح دشواری ==========
+  const DIFFICULTY = {
+    easy:    { label:'آسان',   timeBonus:1.5, timeMul:1.5, maxDenBoost:0 },
+    medium:  { label:'متوسط', timeBonus:1.0, timeMul:1.0, maxDenBoost:0 },
+    hard:    { label:'سخت',   timeBonus:0.6, timeMul:0.7, maxDenBoost:2 },
+  };
+  let currentDifficulty = 'medium';
+
+  const LEVELS = [
+    { name:'تطبیق ساده', desc:'کسرهای ساده با مخرج‌های کوچک', maxDen:4, pairs:3, allowEquivalent:false, baseTime:60 },
+    { name:'کسرهای معادل', desc:'کسرهای معادل را پیدا کن', maxDen:6, pairs:3, allowEquivalent:true, baseTime:60 },
+    { name:'چالش مخرج‌ها', desc:'مخرج‌های بزرگ‌تر، دقت بیشتر', maxDen:8, pairs:4, allowEquivalent:true, baseTime:75 },
+    { name:'تصویرهای متفاوت', desc:'شکل‌های مختلف، همان کسر', maxDen:10, pairs:4, allowEquivalent:true, baseTime:80 },
+    { name:'استاد کسرها', desc:'ترکیب همه چالش‌ها', maxDen:12, pairs:4, allowEquivalent:true, baseTime:90 },
+  ];
+
+  // ========== وضعیت ==========
+  let currentLevel = 0;
+  let score = 0;
+  let stars = 0;
+  let selectedCard = null;
+  let matchedPairs = 0;
+  let totalPairs = 0;
+  let levelActive = false;
+  let cards = [];
+  let soundOn = true;
+  let timerInterval = null;
+  let timeLeft = 0;
+  let timeTotal = 0;
+  let bestScore = parseInt(localStorage.getItem('fractionMatcherBest') || '0', 10);
+
+  const $ = id => document.getElementById(id);
+  const gameEl = $('game');
+  const gridEl = $('matchGrid');
+  const feedbackEl = $('feedback');
+  const btnNext = $('btnNext');
+  const btnRetry = $('btnRetry');
+  const timerChip = $('timerChip');
+
+  // ========== صدا با Web Audio API ==========
+  let audioCtx = null;
+  function ensureAudio(){
+    if(!audioCtx){
+      try { audioCtx = new (window.AudioContext || window.webkitAudioContext)(); } catch(e){}
+    }
+    if(audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+  }
+  function beep(freq, dur, type='sine', vol=0.15, delay=0){
+    if(!soundOn) return;
+    ensureAudio();
+    if(!audioCtx) return;
+    const t = audioCtx.currentTime + delay;
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, t);
+    gain.gain.setValueAtTime(0, t);
+    gain.gain.linearRampToValueAtTime(vol, t + 0.015);
+    gain.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    osc.connect(gain); gain.connect(audioCtx.destination);
+    osc.start(t); osc.stop(t + dur + 0.05);
+  }
+  function playSuccess(){ beep(660,0.12,'sine',0.15,0); beep(880,0.14,'sine',0.15,0.09); beep(1320,0.18,'sine',0.13,0.2); }
+  function playError(){ beep(200,0.16,'square',0.12,0); beep(150,0.22,'square',0.12,0.13); }
+  function playLevelComplete(){ [523,659,784,1047].forEach((f,i)=>beep(f,0.18,'triangle',0.16,i*0.12)); }
+  function playGameWin(){ [523,659,784,1047,1319,1568].forEach((f,i)=>beep(f,0.22,'sine',0.16,i*0.13)); }
+  function playClick(){ beep(500,0.06,'sine',0.08,0); }
+  function playTimerWarn(){ beep(880,0.1,'square',0.1,0); }
+
+  // ========== ابزار ==========
+  const gcd = (a,b)=> b===0?a:gcd(b,a%b);
+  const sameFraction = (a,b) => a[0]*b[1] === b[0]*a[1];
+  function randInt(min,max){ return Math.floor(Math.random()*(max-min+1))+min; }
+
+  function randomFractions(count, maxDen, allowEquivalent){
+    const set = [];
+    const seen = new Set();
+    let guard = 0;
+    while(set.length < count && guard < 500){
+      guard++;
+      const d = randInt(2, maxDen);
+      const n = randInt(1, d-1);
+      const g = gcd(n,d);
+      const sn = n/g, sd = d/g;
+      const key = allowEquivalent ? `${sn}/${sd}` : `${n}/${d}`;
+      if(seen.has(key)) continue;
+      seen.add(key);
+      set.push([n,d]);
+    }
+    return set;
+  }
+
+  function makeShapeSVG(n, d, variant){
+    const svgNS = 'http://www.w3.org/2000/svg';
+    const svg = document.createElementNS(svgNS,'svg');
+    svg.setAttribute('viewBox','0 0 100 100');
+    svg.setAttribute('class','shape-svg');
+    const shapeType = variant % 3;
+    if(shapeType === 0){
+      const cx=50, cy=50, r=46;
+      const step = (2*Math.PI)/d;
+      for(let i=0;i<d;i++){
+        const a1 = i*step - Math.PI/2;
+        const a2 = (i+1)*step - Math.PI/2;
+        const x1 = cx + r*Math.cos(a1), y1 = cy + r*Math.sin(a1);
+        const x2 = cx + r*Math.cos(a2), y2 = cy + r*Math.sin(a2);
+        const large = step > Math.PI ? 1 : 0;
+        const p = document.createElementNS(svgNS,'path');
+        p.setAttribute('d', `M ${cx} ${cy} L ${x1} ${y1} A ${r} ${r} 0 ${large} 1 ${x2} ${y2} Z`);
+        p.setAttribute('class', 'part' + (i < n ? ' filled' : ''));
+        svg.appendChild(p);
+      }
+    } else if(shapeType === 1){
+      const w=88, h=60, x0=6, y0=20;
+      const barW = w/d;
+      for(let i=0;i<d;i++){
+        const r = document.createElementNS(svgNS,'rect');
+        r.setAttribute('x', x0 + i*barW);
+        r.setAttribute('y', y0);
+        r.setAttribute('width', barW);
+        r.setAttribute('height', h);
+        r.setAttribute('class','part' + (i < n ? ' filled' : ''));
+        svg.appendChild(r);
+      }
+    } else {
+      const size = 78, x0=11, y0=11;
+      const cols = Math.min(d, 6);
+      const rows = Math.ceil(d/cols);
+      const cw = size/cols, ch = size/rows;
+      let idx = 0;
+      for(let r=0;r<rows;r++){
+        for(let c=0;c<cols;c++){
+          if(idx >= d) break;
+          const rect = document.createElementNS(svgNS,'rect');
+          rect.setAttribute('x', x0 + c*cw + 0.5);
+          rect.setAttribute('y', y0 + r*ch + 0.5);
+          rect.setAttribute('width', cw-1);
+          rect.setAttribute('height', ch-1);
+          rect.setAttribute('class','part' + (idx < n ? ' filled' : ''));
+          svg.appendChild(rect);
+          idx++;
+        }
+      }
+    }
+    return svg;
+  }
+
+  function makeFractionCard(id, frac){
+    const div = document.createElement('div');
+    div.className = 'match-card';
+    div.dataset.type = 'frac';
+    div.dataset.id = id;
+    const f = document.createElement('div');
+    f.className = 'frac';
+    f.innerHTML = `<span class="n">${frac[0]}</span><hr><span class="d">${frac[1]}</span>`;
+    div.appendChild(f);
+    return div;
+  }
+
+  function makeShapeCard(id, frac, variant){
+    const div = document.createElement('div');
+    div.className = 'match-card';
+    div.dataset.type = 'shape';
+    div.dataset.id = id;
+    div.appendChild(makeShapeSVG(frac[0], frac[1], variant));
+    return div;
+  }
+
+  // ========== تایمر ==========
+  function startTimer(seconds){
+    stopTimer();
+    timeLeft = seconds;
+    timeTotal = seconds;
+    updateTimerDisplay();
+    timerChip.classList.remove('warning');
+    timerInterval = setInterval(()=>{
+      if(!levelActive) { stopTimer(); return; }
+      timeLeft--;
+      updateTimerDisplay();
+      if(timeLeft <= 10 && timeLeft > 0){
+        timerChip.classList.add('warning');
+        if(timeLeft % 3 === 0) playTimerWarn();
+      }
+      if(timeLeft <= 0){
+        stopTimer();
+        timeUp();
+      }
+    }, 1000);
+  }
+  function stopTimer(){
+    if(timerInterval){ clearInterval(timerInterval); timerInterval = null; }
+  }
+  function updateTimerDisplay(){
+    $('hudTimer').textContent = Math.max(0, timeLeft);
+  }
+  function timeUp(){
+    levelActive = false;
+    feedbackEl.textContent = '⏰ زمان تمام شد! روی «تلاش دوباره» بزنید';
+    feedbackEl.classList.add('error');
+    playError();
+    gameEl.classList.add('shake');
+    setTimeout(()=>gameEl.classList.remove('shake'), 450);
+    timerChip.classList.remove('warning');
+  }
+
+  // ========== ساخت مرحله ==========
+  function buildLevel(){
+    const cfg = LEVELS[currentLevel];
+    const diff = DIFFICULTY[currentDifficulty];
+    const effectiveMaxDen = Math.min(12, cfg.maxDen + diff.maxDenBoost);
+    const fracs = randomFractions(cfg.pairs, effectiveMaxDen, cfg.allowEquivalent);
+    totalPairs = fracs.length;
+
+    const allCards = [];
+    fracs.forEach((f, i) => {
+      allCards.push({ type:'frac', frac:f, pairId:i });
+      allCards.push({ type:'shape', frac:f, pairId:i, variant:i });
+    });
+    shuffle(allCards);
+    cards = [];
+    gridEl.innerHTML = '';
+    allCards.forEach((c, idx) => {
+      let el;
+      if(c.type === 'frac') el = makeFractionCard(idx, c.frac);
+      else el = makeShapeCard(idx, c.frac, c.variant);
+      el.dataset.pairId = c.pairId;
+      el.style.animationDelay = (idx * 0.05) + 's';
+      el.addEventListener('click', () => onCardClick(el, c));
+      gridEl.appendChild(el);
+      cards.push({ el, ...c, done:false });
+    });
+
+    matchedPairs = 0;
+    selectedCard = null;
+    levelActive = true;
+    btnNext.disabled = true;
+    feedbackEl.textContent = 'یک کسر و تصویر هم‌ارزش را انتخاب کنید';
+    feedbackEl.classList.remove('error');
+    updateHUD();
+    $('levelTitle').textContent = `مرحله ${currentLevel+1} — ${cfg.name}`;
+    $('levelName').textContent = cfg.desc + ` (${diff.label})`;
+    $('hudLevel').textContent = currentLevel+1;
+    $('hudTotal').textContent = LEVELS.length;
+    updateProgress();
+
+    const levelTime = Math.round(cfg.baseTime * diff.timeMul);
+    startTimer(levelTime);
+  }
+
+  function shuffle(a){
+    for(let i=a.length-1;i>0;i--){
+      const j = Math.floor(Math.random()*(i+1));
+      [a[i],a[j]]=[a[j],a[i]];
+    }
+  }
+
+  // ========== کلیک کارت ==========
+  function onCardClick(el, data){
+    if(!levelActive) return;
+    if(el.classList.contains('done')) return;
+    playClick();
+
+    if(selectedCard && selectedCard.el === el){
+      el.classList.remove('selected');
+      selectedCard = null;
+      feedbackEl.textContent = 'انتخاب لغو شد. دوباره انتخاب کنید';
+      feedbackEl.classList.remove('error');
+      return;
+    }
+
+    if(!selectedCard){
+      selectedCard = { el, data };
+      el.classList.add('selected');
+      feedbackEl.textContent = 'حالا جفت معادلش را انتخاب کن';
+      feedbackEl.classList.remove('error');
+      return;
+    }
+
+    const first = selectedCard;
+    const second = { el, data };
+
+    if(first.data.type === second.data.type){
+      first.el.classList.remove('selected');
+      selectedCard = { el, data };
+      el.classList.add('selected');
+      feedbackEl.textContent = 'باید یکی کسر و یکی تصویر انتخاب شود';
+      feedbackEl.classList.add('error');
+      return;
+    }
+
+    const isMatch = sameFraction(first.data.frac, second.data.frac);
+
+    if(isMatch){
+      first.el.classList.remove('selected');
+      first.el.classList.add('done');
+      second.el.classList.add('done');
+      matchedPairs++;
+      const gain = 10;
+      score += gain;
+      showScorePop(second.el, '+'+gain);
+      stars = Math.min(5, stars + 1);
+      updateHUD();
+      feedbackEl.textContent = '✅ آفرین! جفت درست پیدا کردی';
+      feedbackEl.classList.remove('error');
+      burstParticles(second.el);
+      playSuccess();
+      selectedCard = null;
+
+      if(matchedPairs === totalPairs){
+        levelComplete();
+      }
+    } else {
+      first.el.classList.remove('selected');
+      el.classList.add('wrong');
+      first.el.classList.add('wrong');
+      gameEl.classList.add('shake');
+      feedbackEl.textContent = `❌ این دو معادل نیستند: ${first.data.frac[0]}/${first.data.frac[1]} ≠ ${second.data.frac[0]}/${second.data.frac[1]}`;
+      feedbackEl.classList.add('error');
+      playError();
+      setTimeout(()=>{
+        el.classList.remove('wrong');
+        first.el.classList.remove('wrong');
+        gameEl.classList.remove('shake');
+      }, 450);
+      selectedCard = null;
+      if(stars > 0) stars--;
+      updateHUD();
+    }
+  }
+
+  // ========== جلوه‌ها ==========
+  function burstParticles(targetEl){
+    const rect = targetEl.getBoundingClientRect();
+    const gameRect = gameEl.getBoundingClientRect();
+    const cx = rect.left - gameRect.left + rect.width/2;
+    const cy = rect.top - gameRect.top + rect.height/2;
+    for(let i=0;i<18;i++){
+      const p = document.createElement('div');
+      p.className = 'particle';
+      const ang = Math.random()*2*Math.PI;
+      const dist = 40 + Math.random()*90;
+      p.style.setProperty('--x', (Math.cos(ang)*dist)+'px');
+      p.style.setProperty('--y', (Math.sin(ang)*dist)+'px');
+      p.style.left = cx+'px';
+      p.style.top = cy+'px';
+      p.style.background = `hsl(${140 + Math.random()*80}, 85%, 65%)`;
+      p.style.width = (5+Math.random()*8)+'px';
+      p.style.height = p.style.width;
+      gameEl.appendChild(p);
+      setTimeout(()=>p.remove(), 800);
+    }
+  }
+
+  function showScorePop(targetEl, text){
+    const rect = targetEl.getBoundingClientRect();
+    const gameRect = gameEl.getBoundingClientRect();
+    const pop = document.createElement('div');
+    pop.className = 'score-pop';
+    pop.textContent = text;
+    pop.style.left = (rect.left - gameRect.left + rect.width/2 - 14) + 'px';
+    pop.style.top = (rect.top - gameRect.top + rect.height/2 - 14) + 'px';
+    gameEl.appendChild(pop);
+    setTimeout(()=>pop.remove(), 1000);
+  }
+
+  // ========== پایان مرحله ==========
+  function levelComplete(){
+    levelActive = false;
+    stopTimer();
+    btnNext.disabled = false;
+    const timeBonus = Math.max(0, Math.round(timeLeft * 2 * DIFFICULTY[currentDifficulty].timeBonus));
+    score += 25 + timeBonus;
+    updateHUD();
+    feedbackEl.textContent = `🎉 مرحله کامل شد! پاداش: +${25 + timeBonus} امتیاز (شامل پاداش سرعت)`;
+    feedbackEl.classList.remove('error');
+    updateProgress();
+    playLevelComplete();
+
+    if(currentLevel === LEVELS.length - 1){
+      setTimeout(showEnd, 1100);
+    }
+  }
+
+  // ========== HUD ==========
+  function updateHUD(){
+    $('hudScore').textContent = score;
+    const s = Math.min(5, stars);
+    $('hudStars').textContent = '★'.repeat(s) + '☆'.repeat(5-s);
+  }
+
+  function updateProgress(){
+    const totalLevels = LEVELS.length;
+    const pct = ((currentLevel) / totalLevels) * 100;
+    $('progressFill').style.width = pct + '%';
+  }
+
+  // ========== پایان بازی ==========
+  function showEnd(){
+    stopTimer();
+    $('endOverlay').classList.remove('hidden');
+    const s = Math.min(5, stars);
+    $('endStars').textContent = '★'.repeat(s) + '☆'.repeat(5-s);
+    let msg = '';
+    if(score >= 300) msg = 'فوق‌العاده بود! تو استاد کسرها هستی.';
+    else if(score >= 220) msg = 'عالی بود! کمی تمرین بیشتر و کامل می‌شوی.';
+    else if(score >= 140) msg = 'خوب بود! دوباره تلاش کن تا بهتر شوی.';
+    else msg = 'شروع خوبی بود. با تمرین بیشتر پیشرفت می‌کنی!';
+    $('endMessage').textContent = `امتیاز نهایی: ${score} — ${msg}`;
+    if(score > bestScore){
+      bestScore = score;
+      localStorage.setItem('fractionMatcherBest', bestScore);
+      $('endBestLine').innerHTML = `🎉 رکورد جدید! بهترین امتیاز شما: <strong>${bestScore}</strong>`;
+    } else {
+      $('endBestLine').innerHTML = `🏅 بهترین امتیاز شما: <strong>${bestScore}</strong>`;
+    }
+    playGameWin();
+  }
+
+  // ========== راه‌اندازی ==========
+  function updateBestDisplay(){
+    $('bestScoreDisplay').textContent = bestScore;
+  }
+
+  // انتخاب سطح دشواری
+  document.querySelectorAll('.diff-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.diff-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      currentDifficulty = btn.dataset.diff;
+      playClick();
+    });
+  });
+
+  btnRetry.addEventListener('click', () => {
+    if(!levelActive || !timerInterval){ buildLevel(); }
+    else { buildLevel(); }
+  });
+
+  btnNext.addEventListener('click', () => {
+    if(currentLevel < LEVELS.length - 1){
+      currentLevel++;
+      buildLevel();
+    } else {
+      showEnd();
+    }
+  });
+
+  $('btnStart').addEventListener('click', () => {
+    ensureAudio();
+    $('startOverlay').classList.add('hidden');
+    currentLevel = 0; score = 0; stars = 0;
+    updateHUD();
+    updateBestDisplay();
+    buildLevel();
+  });
+
+  $('btnRestart').addEventListener('click', () => {
+    $('endOverlay').classList.add('hidden');
+    currentLevel = 0; score = 0; stars = 0;
+    updateHUD();
+    buildLevel();
+  });
+
+  // صدا
+  $('soundBtn').addEventListener('click', () => {
+    soundOn = !soundOn;
+    $('soundBtn').textContent = soundOn ? '🔊' : '🔇';
+    if(soundOn) playClick();
+  });
+
+  // راهنما
+  $('helpBtn').addEventListener('click', () => {
+    $('helpOverlay').classList.remove('hidden');
+    if(levelActive) stopTimer();
+    playClick();
+  });
+  $('btnCloseHelp').addEventListener('click', () => {
+    $('helpOverlay').classList.add('hidden');
+    if(levelActive && timeLeft > 0){
+      // ادامه تایمر
+      startTimer(timeLeft);
+    }
+    playClick();
+  });
+
+  // شروع
+  updateBestDisplay();
+})();
+</script>
+</body>
+</html>
